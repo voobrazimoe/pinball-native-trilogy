@@ -2,10 +2,12 @@
 """Build the Windows and Linux packages in trilogy/release/.
 
 usage: build.py [--version VERSION]
+       build.py --check
 
 Pinball Dreams and Pinball Fantasies are taken from their repositories beside
 this one (../pinball-dreams-native, ../pinball-fantasies-native). games.lock
 names their commits; the build stops if something else is checked out.
+--check does only that and makes Dreams' table bindings, for a build by hand.
 Needs what tools/build_linux.py of this repository needs.
 """
 import argparse
@@ -82,6 +84,7 @@ def windows(release, version):
                            ('Go-LICENSE.txt', (goroot/'LICENSE').read_bytes())):
             info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = (0o100755 if name == exe.name else 0o100644) << 16
             archive.writestr(info, data)
     return exe, target
 
@@ -139,8 +142,12 @@ def linux_packages(release, version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--version', default='dev', help='shown in About')
-    version = parser.parse_args().version
+    parser.add_argument('--check', action='store_true', help='build nothing')
+    options = parser.parse_args()
+    version = options.version
     bindings(games()['pinball-dreams-native'])
+    if options.check:
+        return
     release = ROOT/'release'
     release.mkdir(exist_ok=True)
     for made in (*windows(release, version), *linux_packages(release, version)):

@@ -8,6 +8,7 @@ It is a Go module of its own, nested here until it gets its own repository. The 
 - `games`: the three games as the library knows them.
 - `launcher`: the launcher's screens. It is a `hostabi.Core` like the games, and passes everything on to the game being played.
 - `cmd/pinballtrilogy`: the Windows and Linux app.
+- `cmd/ptengine`, `hosts/macos`: the macOS app.
 
 ## Build
 
@@ -15,7 +16,7 @@ Check the three repositories out side by side, the other two at the commits in `
 
     python3 trilogy/tools/build.py --version 0.1.0
 
-makes the Windows and Linux packages in `trilogy/release/`. For a plain `go build` in this folder use the tags `recomp,pdnative`; the table bindings of Pinball Dreams must have been generated once (its `docs/recomp.md`).
+makes the Windows and Linux packages in `trilogy/release/`. On a Mac `trilogy/tools/build_macos.sh universal 0.1.0` makes the app in `trilogy/build/`. For a plain `go build` in this folder use the tags `recomp,pdnative`; the table bindings of Pinball Dreams must have been generated once (its `docs/recomp.md`).
 
 ## Tests
 

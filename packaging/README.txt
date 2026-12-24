@@ -19,9 +19,13 @@ The files are copied once. Your own files are never changed.
 Windows: run pinballtrilogy.exe. No installation is needed.
 Linux: run ./AppRun, or make the AppImage executable and run it. A desktop
 with X11 or Wayland and sound is required.
+macOS 13 or later: open Pinball Trilogy.app. It is ad-hoc signed and not
+notarized, so allow the first start in System Settings, Privacy & Security.
 
-Settings, high scores and the imported games go to userdata beside the
-program, or to your user configuration folder if that place is not writable.
+On Windows and Linux, settings, high scores and the imported games go to
+userdata beside the program, or to your user configuration folder if that
+place is not writable. On macOS they are in
+~/Library/Application Support/Pinball Trilogy.
 Each game keeps its own. Leaving a game returns to the launcher.
 
 pinballtrilogy -game dreams     start this game at once (or fantasies, illusions)
