@@ -1,0 +1,228 @@
+package games
+
+import (
+	"image"
+	"image/png"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"pinballtrilogy/launcher"
+	"pinballtrilogy/library"
+)
+
+// shot saves the picture in TRILOGY_SHOTS, if that is set.
+func shot(t *testing.T, l *launcher.Launcher, name string) {
+	t.Helper()
+	dir := os.Getenv("TRILOGY_SHOTS")
+	if dir == "" {
+		return
+	}
+	f, err := os.Create(filepath.Join(dir, name+".png"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	l.Advance(l.Next(), nil) // what the last key changed
+	if err := png.Encode(f, l.Frame()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// player runs a launcher on a clock of its own.
+type player struct {
+	*launcher.Launcher
+	t   *testing.T
+	now int64
+	pcm int // bytes of sound that is not silence
+}
+
+func (p *player) run(d time.Duration) {
+	p.t.Helper()
+	for end := p.now + int64(d); p.now < end; {
+		p.now += int64(time.Second / 60)
+		if err := p.Advance(p.now, func(b []byte) error {
+			for _, v := range b {
+				if v != 0 {
+					p.pcm++
+				}
+			}
+			return nil
+		}); err != nil {
+			p.t.Fatal(err)
+		}
+	}
+}
+
+// until runs until the launcher shows or a game plays, as ok tells.
+func (p *player) until(what string, ok func() bool) {
+	p.t.Helper()
+	for range 2000 {
+		if ok() {
+			return
+		}
+		p.run(time.Second / 60)
+		time.Sleep(20 * time.Millisecond) // for work in the background
+	}
+	p.t.Fatalf("no %s; playing %q", what, p.Playing())
+}
+
+func start(t *testing.T, root, source string) *player {
+	t.Helper()
+	l, err := launcher.New(launcher.Options{Library: &library.Library{Root: root, Games: All()}, Version: "test",
+		Pick: func(string) (string, error) { return source, nil }}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.SetCRTSupport(true)
+	return &player{Launcher: l, t: t}
+}
+
+const (
+	esc, enter, space, f1, y = 0x01, 0x1C, 0x39, 0x3B, 0x15
+	right, down              = 0x4D, 0x50
+)
+
+// The demo needs no files of the player's: the launcher plays it, and is back
+// when it ends.
+func TestDemo(t *testing.T) {
+	p := start(t, t.TempDir(), "")
+	defer p.Close()
+	shot(t, p.Launcher, "empty")
+	p.Key(f1 + 1) // Fantasies
+	shot(t, p.Launcher, "import-fantasies")
+	p.Key(down)
+	p.Key(enter)
+	if p.Playing() != "fantasies" {
+		t.Fatalf("playing %q", p.Playing())
+	}
+	ticks := p.State().Tick
+	p.run(5 * time.Second)
+	if p.State().Tick <= ticks || p.pcm == 0 {
+		t.Errorf("ticks %d to %d, %d bytes of sound", ticks, p.State().Tick, p.pcm)
+	}
+	leave(p)
+}
+
+// leave presses what quits each game until the launcher is back.
+func leave(p *player) {
+	p.t.Helper()
+	ticks := p.State().Tick
+	for range 30 {
+		if p.Playing() == "" {
+			if p.State().Done || p.State().Tick <= ticks || p.Frame().Rect != image.Rect(0, 0, 640, 480) {
+				p.t.Errorf("back with %+v, frame %v", p.State(), p.Frame().Rect)
+			}
+			return
+		}
+		p.Key(space)
+		p.run(time.Second)
+		if p.Playing() == "" {
+			continue
+		}
+		p.Key(esc)
+		p.run(time.Second)
+	}
+	p.t.Fatalf("%s does not end", p.Playing())
+}
+
+// TRILOGY_SOURCE is a folder with the originals of all three games, in any
+// form; TRILOGY_DOS one with the DOS folders of both parts of Dreams and of
+// Fantasies.
+func TestAll(t *testing.T) {
+	source := os.Getenv("TRILOGY_SOURCE")
+	if source == "" {
+		t.Skip("TRILOGY_SOURCE not set")
+	}
+	root := t.TempDir()
+	p := start(t, root, source)
+	p.Key(down)
+	p.Key(enter)
+	shot(t, p.Launcher, "import-folder")
+	p.Key(enter)
+	p.until("import", func() bool {
+		p.Key(esc + 100)
+		return len(entries(filepath.Join(root, "illusions", "Data"))) != 0 && !busy(root)
+	})
+	p.run(time.Second)
+	shot(t, p.Launcher, "imported")
+	p.Key(esc)
+	p.run(time.Second)
+	shot(t, p.Launcher, "ready")
+	p.MouseDelta(-100, -200)
+	p.run(time.Second)
+	p.Key(0x1E)
+	p.run(time.Second)
+	shot(t, p.Launcher, "about")
+	p.Key(esc)
+	for round := range 2 { // each can start again after the others
+		for i, g := range All() {
+			p.pcm = 0
+			p.Key(uint8(f1 + i))
+			if p.Playing() != g.ID {
+				t.Fatalf("playing %q, not %s", p.Playing(), g.ID)
+			}
+			p.run(20 * time.Second)
+			if round == 0 {
+				shot(t, p.Launcher, g.ID)
+			}
+			if p.pcm == 0 {
+				t.Errorf("%s is silent", g.ID)
+			}
+			t.Log(g.ID, p.Frame().Rect, p.Shape(p.Frame().Rect.Size()))
+			leave(p)
+		}
+	}
+	if err := p.Close(); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestEditions(t *testing.T) {
+	source := os.Getenv("TRILOGY_DOS")
+	if source == "" {
+		t.Skip("TRILOGY_DOS not set")
+	}
+	root := t.TempDir()
+	lib := &library.Library{Root: root, Games: All()}
+	if _, err := launcher.Import(lib, source, func(s string) { t.Log(s) }); err != nil {
+		t.Fatal(err)
+	}
+	p := start(t, root, "")
+	defer p.Close()
+	shot(t, p.Launcher, "two-games")
+	for i := range 2 {
+		p.Key(f1)
+		if i == 0 {
+			shot(t, p.Launcher, "editions")
+		} else {
+			p.Key(down)
+		}
+		p.Key(enter)
+		if p.Playing() != "dreams" {
+			t.Fatal("Dreams does not play")
+		}
+		p.run(5 * time.Second)
+		leave(p)
+	}
+	// the third one is not there
+	p.Key(f1 + 2)
+	if p.Playing() != "" {
+		t.Error("Illusions plays without its files")
+	}
+	shot(t, p.Launcher, "import-illusions")
+}
+
+func entries(dir string) []os.DirEntry { e, _ := os.ReadDir(dir); return e }
+
+func busy(root string) bool {
+	for _, dir := range []string{root, filepath.Join(root, "illusions")} {
+		for _, e := range entries(dir) {
+			if e.Name()[0] == '.' {
+				return true
+			}
+		}
+	}
+	return false
+}
