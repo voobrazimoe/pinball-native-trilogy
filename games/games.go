@@ -49,6 +49,7 @@ func All() []*library.Game {
 			Sources:  []string{"the GOG installer or an installed GOG copy,", "a CD image, or the folder with ILLUSION.EXE", "(the DOS CD version, not the floppy one)"},
 			Found:    illusions.Found, Copy: illusions.Copy, Check: illusions.Check, Ready: illusions.Ready, Explain: illusions.Explain,
 			Load: illusions.Load, Shape: illusions.Shape, Logo: logo(illusions.Logo), Tab: true, SideArrows: true,
+			Suspended: illusions.Suspended,
 		},
 	}
 }
