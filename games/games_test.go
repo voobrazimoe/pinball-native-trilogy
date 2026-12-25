@@ -81,6 +81,7 @@ func start(t *testing.T, root, source string) *player {
 
 const (
 	esc, enter, space, f1, y = 0x01, 0x1C, 0x39, 0x3B, 0x15
+	keyV                     = 0x2F
 	right, down              = 0x4D, 0x50
 )
 
@@ -253,6 +254,7 @@ func goesOn(t *testing.T, root, id string, keys ...uint8) {
 	// no Close: the process is gone
 	next := start(t, root, "")
 	defer next.Close()
+	defer wholeTable(next, id)
 	if next.Playing() != id {
 		t.Errorf("%s does not come back, but %q", id, next.Playing())
 		return
@@ -262,6 +264,23 @@ func goesOn(t *testing.T, root, id string, keys ...uint8) {
 		t.Errorf("%s came back to %+v from %+v", id, now, was)
 	}
 	shot(t, next.Launcher, "goes-on-"+id)
+}
+
+// wholeTable switches a table to the whole view and back with V.
+func wholeTable(p *player, id string) {
+	p.t.Helper()
+	height := func() int {
+		p.run(time.Second / 2)
+		return p.Shape(p.Frame().Rect.Size()).Y
+	}
+	before := height()
+	p.Key(keyV)
+	other := height()
+	shot(p.t, p.Launcher, "view-"+id)
+	p.Key(keyV)
+	if again := height(); other == before || again != before {
+		p.t.Errorf("%s: V changes the height from %d to %d and then to %d", id, before, other, again)
+	}
 }
 
 func TestEditions(t *testing.T) {
