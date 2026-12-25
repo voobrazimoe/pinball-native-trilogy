@@ -4,6 +4,12 @@
 
 **Pinball Dreams**, **Pinball Fantasies** и **Pinball Illusions** в одной нативной программе для Windows, Linux и macOS. У них общий лончер и общий импорт, и работает любая одна игра, две или все три.
 
+<p align="center"><img src="docs/screenshots/launcher.png" alt="Лончер, все три игры импортированы" width="640"></p>
+
+| Pinball Dreams | Pinball Fantasies | Pinball Illusions |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/dreams.png" alt="Pinball Dreams: Ignition" width="260"> | <img src="docs/screenshots/fantasies.png" alt="Pinball Fantasies: Party Land" width="260"> | <img src="docs/screenshots/illusions.png" alt="Pinball Illusions: Law 'n Justice" width="260"> |
+
 Сами игры — нативные реализации [Pinball Dreams Native](https://github.com/voobrazimoe/pinball-dreams-native), [Pinball Fantasies Native](https://github.com/voobrazimoe/pinball-fantasies-native) и [Pinball Illusions Native](https://github.com/voobrazimoe/pinball-illusions-native). Управление и настройки каждой игры описаны на её странице.
 
 > **Важно:** файлов игр здесь нет, кроме официальной 10-минутной демоверсии Pinball Fantasies. Нужны ваши собственные легальные копии, подходят издания GOG.

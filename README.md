@@ -4,6 +4,12 @@
 
 **Pinball Dreams**, **Pinball Fantasies** and **Pinball Illusions** in one native program for Windows, Linux and macOS. It has one launcher and one import for all three, and works with any one, two or all of them.
 
+<p align="center"><img src="docs/screenshots/launcher.png" alt="The launcher with all three games imported" width="640"></p>
+
+| Pinball Dreams | Pinball Fantasies | Pinball Illusions |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/dreams.png" alt="Pinball Dreams: Ignition" width="260"> | <img src="docs/screenshots/fantasies.png" alt="Pinball Fantasies: Party Land" width="260"> | <img src="docs/screenshots/illusions.png" alt="Pinball Illusions: Law 'n Justice" width="260"> |
+
 The games are the native reimplementations [Pinball Dreams Native](https://github.com/voobrazimoe/pinball-dreams-native), [Pinball Fantasies Native](https://github.com/voobrazimoe/pinball-fantasies-native) and [Pinball Illusions Native](https://github.com/voobrazimoe/pinball-illusions-native). Their pages describe the controls and options of each game.
 
 > **Important:** no game files are included, except the official 10-minute demo of Pinball Fantasies. You need your own legally obtained copies; the GOG releases work.
