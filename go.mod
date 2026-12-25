@@ -18,8 +18,8 @@ require (
 // The three games beside this repository, each checked out at the commit in
 // games.lock.
 replace (
-	github.com/voobrazimoe/pinball-fantasies-native/trilogy => ../../pinball-fantasies-native/trilogy
-	pinballdreams => ../../pinball-dreams-native
-	pinballfantasies => ../../pinball-fantasies-native
-	pinballillusions => ..
+	github.com/voobrazimoe/pinball-fantasies-native/trilogy => ../pinball-fantasies-native/trilogy
+	pinballdreams => ../pinball-dreams-native
+	pinballfantasies => ../pinball-fantasies-native
+	pinballillusions => ../pinball-illusions-native
 )

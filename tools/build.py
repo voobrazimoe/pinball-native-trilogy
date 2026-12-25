@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Build the Windows and Linux packages in trilogy/release/.
+"""Build the Windows and Linux packages in release/.
 
 usage: build.py [--version VERSION]
        build.py --check
 
-Pinball Dreams and Pinball Fantasies are taken from their repositories beside
-this one (../pinball-dreams-native, ../pinball-fantasies-native). games.lock
-names their commits; the build stops if something else is checked out.
+The three games are taken from their repositories beside this one
+(../pinball-dreams-native, ../pinball-fantasies-native and
+../pinball-illusions-native). games.lock names their commits; the build stops
+if something else is checked out.
 --check does only that and makes Dreams' table bindings, for a build by hand.
-Needs what tools/build_linux.py of this repository needs.
+Needs what tools/build_linux.py of Pinball Illusions needs, which it uses.
 """
 import argparse
 import os
@@ -21,7 +22,7 @@ import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT.parent/'tools'))
+sys.path.insert(0, str(ROOT.parent/'pinball-illusions-native/tools'))
 import build_linux as linux  # noqa: E402
 
 NAME = 'pinballtrilogy'
@@ -32,13 +33,13 @@ DESKTOP = linux.DESKTOP.replace(linux.NAME, NAME).replace('Pinball Illusions', T
 
 
 def games():
-    """Check the other games' checkouts and return their folders."""
+    """Check the games' checkouts and return their folders."""
     found = {}
     for line in (ROOT/'games.lock').read_text().split('\n'):
         if not line or line.startswith('#'):
             continue
         name, commit = line.split()
-        found[name] = ROOT.parent.parent/name
+        found[name] = ROOT.parent/name
         head = linux.output('git', '-C', str(found[name]), 'rev-parse', 'HEAD').strip()
         if head != commit:
             raise SystemExit(f'{found[name]} is at {head}, games.lock says {commit}')
@@ -68,11 +69,6 @@ def build(target, system, version):
                     '-o', str(target), './cmd/pinballtrilogy'], cwd=ROOT, env=env, check=True)
 
 
-def notices():
-    text = (ROOT.parent/'packaging/notices/Go-modules.txt').read_text()
-    return text.replace('Pinball Illusions.', TITLE+'.', 1)
-
-
 def windows(release, version):
     exe = release/f'{NAME}.exe'
     build(exe, 'windows', version)
@@ -80,7 +76,8 @@ def windows(release, version):
     target = release/f'{FILE}-Windows-x64.zip'
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
         for name, data in ((exe.name, exe.read_bytes()), ('README.txt', (ROOT/'packaging/README.txt').read_bytes()),
-                           ('LICENSE.txt', (ROOT.parent/'LICENSE').read_bytes()), ('Go-modules.txt', notices()),
+                           ('LICENSE.txt', (ROOT/'LICENSE').read_bytes()),
+                           ('Go-modules.txt', (ROOT/'packaging/notices/Go-modules.txt').read_bytes()),
                            ('Go-LICENSE.txt', (goroot/'LICENSE').read_bytes())):
             info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
@@ -122,7 +119,7 @@ def linux_packages(release, version):
             raise SystemExit('the system loader is missing')
         bundle.alsa(appdir)
         linux.licences(appdir/'usr/share/licenses', bundle.packages())
-        (appdir/'usr/share/licenses/Go-modules.txt').write_text(notices())
+        shutil.copy2(ROOT/'packaging/notices/Go-modules.txt', appdir/'usr/share/licenses')
         shutil.copy2(ROOT/'packaging/README.txt', appdir)
         icons(appdir)
         (appdir/'AppRun').write_text(APPRUN)

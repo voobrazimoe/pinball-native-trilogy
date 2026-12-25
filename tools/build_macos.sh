@@ -1,6 +1,6 @@
 #!/bin/bash
-# Usage: trilogy/tools/build_macos.sh [universal|arm64|x86_64] [VERSION]
-# Needs the Xcode command line tools, Go and Python 3, and the other two games'
+# Usage: tools/build_macos.sh [universal|arm64|x86_64] [VERSION]
+# Needs the Xcode command line tools, Go and Python 3, and the three games'
 # repositories beside this one at the commits in games.lock.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -44,8 +44,8 @@ cp hosts/macos/Info.plist "$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :PFHostBuild string $(git rev-parse --short HEAD)" "$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :PFHostArchitecture string $target" "$app/Contents/Info.plist"
 cp art/app-icon/pt-icon.icns "$app/Contents/Resources/"
-cp ../LICENSE "$app/Contents/Resources/LICENSE.txt"
-sed '1s/Pinball Illusions/Pinball Trilogy/' ../packaging/notices/Go-modules.txt > "$app/Contents/Resources/Go-modules.txt"
+cp LICENSE "$app/Contents/Resources/LICENSE.txt"
+cp packaging/notices/Go-modules.txt "$app/Contents/Resources/"
 cp "$(go env GOROOT)/LICENSE" "$app/Contents/Resources/Go-LICENSE.txt"
 lipo -create "${binaries[@]}" -output "$app/Contents/MacOS/pinballtrilogy"
 codesign --force --sign - "$app"
