@@ -1,11 +1,9 @@
 package launcher
 
 import (
-	"embed"
 	"image"
 	"image/color"
 	"image/draw"
-	"image/png"
 	"strings"
 
 	"golang.org/x/image/font"
@@ -38,22 +36,6 @@ var accents = map[string]color.RGBA{
 	"dreams":    {0xE8, 0x4C, 0x9A, 0xFF},
 	"fantasies": {0xFF, 0x9A, 0x3C, 0xFF},
 	"illusions": {0x2E, 0xC4, 0xC6, 0xFF},
-}
-
-//go:embed art/*.png
-var artFiles embed.FS
-
-func icon(id string) image.Image {
-	f, err := artFiles.Open("art/" + id + ".png")
-	if err != nil {
-		return nil
-	}
-	defer f.Close()
-	img, err := png.Decode(f)
-	if err != nil {
-		return nil
-	}
-	return img
 }
 
 // canvas is what the launcher draws on.
@@ -94,27 +76,6 @@ func (c canvas) centered(r image.Rectangle, y int, s string, to color.RGBA, bold
 	c.text(r.Min.X+(r.Dx()-cell*len([]rune(s)))/2, y, s, to, bold)
 }
 
-// title writes s twice or more as large, shaded from top to bottom.
-func (c canvas) title(x, y, scale int, s string, top, bottom color.RGBA) {
-	small := canvas{image.NewRGBA(image.Rect(0, 0, cell*len(s), line))}
-	small.text(0, 0, s, white, true)
-	for py := range line * scale {
-		mix := blend(top, bottom, py, line*scale)
-		for px := range cell * len(s) * scale {
-			a := uint32(small.RGBAAt(px/scale, py/scale).A)
-			if a == 0 {
-				continue
-			}
-			c.SetRGBA(x+px+scale, y+py+scale, color.RGBA{0, 0, 0, 0xFF})
-		}
-		for px := range cell * len(s) * scale {
-			if small.RGBAAt(px/scale, py/scale).A > 0x60 {
-				c.SetRGBA(x+px, y+py, mix)
-			}
-		}
-	}
-}
-
 func blend(a, b color.RGBA, n, of int) color.RGBA {
 	mix := func(x, y uint8) uint8 { return uint8((int(x)*(of-n) + int(y)*n) / of) }
 	return color.RGBA{mix(a.R, b.R), mix(a.G, b.G), mix(a.B, b.B), 0xFF}
@@ -136,21 +97,6 @@ func backdrop() *image.RGBA {
 		img.SetRGBA(x, y, color.RGBA{light, light, light + 0x18, 0xFF})
 	}
 	return img
-}
-
-// faded is img darkened and without most of its color, for a game that is not
-// there.
-func faded(img image.Image) *image.RGBA {
-	out := image.NewRGBA(img.Bounds())
-	draw.Draw(out, out.Rect, img, img.Bounds().Min, draw.Src)
-	for i := 0; i < len(out.Pix); i += 4 {
-		p := out.Pix[i : i+4]
-		gray := (int(p[0]) + int(p[1]) + int(p[2])) / 3
-		for n := range 3 {
-			p[n] = uint8((int(p[n]) + 3*gray) / 7)
-		}
-	}
-	return out
 }
 
 // wrap breaks text into lines of at most n letters.

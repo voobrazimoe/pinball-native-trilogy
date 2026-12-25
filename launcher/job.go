@@ -129,7 +129,7 @@ func (l *Launcher) showResults(want []*library.Game, results []library.Result) {
 	for i, g := range l.games() {
 		if good[g] && only == nil {
 			only = g
-			l.screen.row, l.screen.card = 0, i
+			l.screen.row, l.screen.band = 0, i
 		}
 	}
 	if len(good) != 0 {
@@ -137,7 +137,7 @@ func (l *Launcher) showResults(want []*library.Game, results []library.Result) {
 		p.add(dim, "The original files were copied and stay unchanged.")
 	}
 	if len(good) == 1 {
-		p.item("Play "+only.Name, func() { l.enterCard() })
+		p.item("Play "+only.Name, func() { l.enterGame() })
 	}
 	if len(good) < len(want) {
 		p.item("Choose another folder", func() {

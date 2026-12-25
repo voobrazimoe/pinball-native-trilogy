@@ -38,12 +38,13 @@ const (
 	importGame
 )
 
-// screen is what the launcher shows: a card for each game, a row of buttons,
-// and popups on top of each other.
+// screen is what the launcher shows: a band for each game, as the games' own
+// menus have one for each table, a row of buttons, and popups on top of each
+// other.
 type screen struct {
-	cards   []card
-	card    int
-	row     int // 0: the cards, 1: the buttons
+	bands   []band
+	band    int // the chosen one
+	row     int // 0: the bands, 1: the buttons
 	button  int
 	popups  []*popup
 	pointer image.Point
@@ -51,8 +52,9 @@ type screen struct {
 	moved   bool        // the pointer shows once the mouse is used
 }
 
-type card struct {
-	have []library.Edition
+type band struct {
+	have    []library.Edition
+	picture *image.RGBA
 }
 
 // popup is a box with text and things to choose from.
@@ -114,9 +116,10 @@ func (l *Launcher) fail(title string, err error) {
 
 // refresh looks which games are there.
 func (l *Launcher) refresh() {
-	l.screen.cards = l.screen.cards[:0]
+	l.screen.bands = l.screen.bands[:0]
 	for _, g := range l.games() {
-		l.screen.cards = append(l.screen.cards, card{have: l.o.Library.Installed(g)})
+		have := l.o.Library.Installed(g)
+		l.screen.bands = append(l.screen.bands, band{have, l.bandPicture(g, have)})
 	}
 }
 
@@ -131,8 +134,8 @@ func (l *Launcher) key(code uint8) {
 		return
 	}
 	if at := int(code) - keyF1; at >= 0 && at < len(l.games()) {
-		l.screen.row, l.screen.card = 0, at
-		l.enterCard()
+		l.screen.row, l.screen.band = 0, at
+		l.enterGame()
 	}
 	if code == keyA {
 		l.about()
@@ -168,22 +171,34 @@ func (l *Launcher) command(c command) {
 			step = -1
 		}
 		if s.row == 0 {
-			s.card = (s.card + step + len(s.cards)) % len(s.cards)
+			s.band = (s.band + step + len(s.bands)) % len(s.bands)
 		} else {
 			s.button = (s.button + step + len(buttons)) % len(buttons)
 		}
 	case goUp:
-		s.row = 0
+		switch {
+		case s.row == 1:
+			s.row, s.band = 0, len(s.bands)-1
+		case s.band == 0:
+			s.row = 1
+		default:
+			s.band--
+		}
 	case goDown:
-		if s.row == 0 {
-			s.row, s.button = 1, s.card
+		switch {
+		case s.row == 1:
+			s.row, s.band = 0, 0
+		case s.band == len(s.bands)-1:
+			s.row = 1
+		default:
+			s.band++
 		}
 	case importGame:
 		s.row = 0
 		l.importMenu()
 	case accept:
 		if s.row == 0 {
-			l.enterCard()
+			l.enterGame()
 		} else {
 			l.press(s.button)
 		}
@@ -204,7 +219,7 @@ func (l *Launcher) choose(p *popup, at int) {
 	do()
 }
 
-// buttons are the row below the cards.
+// buttons are the row below the bands.
 var buttons = []string{"Import from a folder", "About", "Quit"}
 
 func (l *Launcher) press(button int) {
@@ -218,10 +233,10 @@ func (l *Launcher) press(button int) {
 	}
 }
 
-// enterCard plays the chosen game. With more than one edition it asks which,
+// enterGame plays the chosen game. With more than one edition it asks which,
 // and without any it offers the import.
-func (l *Launcher) enterCard() {
-	g, have := l.games()[l.screen.card], l.screen.cards[l.screen.card].have
+func (l *Launcher) enterGame() {
+	g, have := l.games()[l.screen.band], l.screen.bands[l.screen.band].have
 	switch len(have) {
 	case 0:
 		l.importMenu()
@@ -239,7 +254,7 @@ func (l *Launcher) enterCard() {
 
 // importMenu is for the chosen game alone.
 func (l *Launcher) importMenu() {
-	g, have := l.games()[l.screen.card], l.screen.cards[l.screen.card].have
+	g, have := l.games()[l.screen.band], l.screen.bands[l.screen.band].have
 	p := &popup{title: "Import " + g.Name}
 	p.add(white, "The game needs its original files. Choose:")
 	for _, s := range g.Sources {
@@ -304,8 +319,8 @@ func (l *Launcher) motion(dx, dy int) {
 		}
 		return
 	}
-	if at := hit(cardRects(len(s.cards)), s.pointer); at >= 0 {
-		s.row, s.card = 0, at
+	if at := hit(bandRects(len(s.bands)), s.pointer); at >= 0 {
+		s.row, s.band = 0, at
 	}
 	if at := hit(buttonRects(), s.pointer); at >= 0 {
 		s.row, s.button = 1, at
@@ -325,9 +340,9 @@ func (l *Launcher) click() {
 			l.choose(p, at)
 		}
 	default:
-		if at := hit(cardRects(len(s.cards)), s.pointer); at >= 0 {
-			s.row, s.card = 0, at
-			if s.pointer.In(importRect(cardRects(len(s.cards))[at])) {
+		if at := hit(bandRects(len(s.bands)), s.pointer); at >= 0 {
+			s.row, s.band = 0, at
+			if len(s.bands[at].have) != 0 && s.pointer.In(importRect(bandRects(len(s.bands))[at])) {
 				l.command(importGame)
 			} else {
 				l.command(accept)
@@ -351,25 +366,32 @@ func hit(rects []image.Rectangle, p image.Point) int {
 
 // The places.
 
-func cardRects(n int) (rects []image.Rectangle) {
-	const w, gap = 196, 14
-	x := (width - n*w - (n-1)*gap) / 2
-	for range n {
-		rects = append(rects, image.Rect(x, 78, x+w, 384))
-		x += w + gap
+const (
+	bandHeight = 132
+	bandGap    = 4
+)
+
+func bandRects(n int) (rects []image.Rectangle) {
+	for i := range n {
+		y := i * (bandHeight + bandGap)
+		rects = append(rects, image.Rect(0, y, width, y+bandHeight))
 	}
 	return rects
 }
 
-// importRect is the lower edge of a card, where it can be imported.
-func importRect(card image.Rectangle) image.Rectangle {
-	return image.Rect(card.Min.X, card.Max.Y-26, card.Max.X, card.Max.Y)
+// importRect is the corner of an imported game's band where it can be imported
+// anew.
+func importRect(band image.Rectangle) image.Rectangle {
+	const w, h = 136, 24
+	return image.Rect(band.Max.X-w-8, band.Max.Y-h-8, band.Max.X-8, band.Max.Y-8)
 }
 
 func buttonRects() (rects []image.Rectangle) {
-	for i := range buttons {
-		r := cardRects(len(buttons))[i]
-		rects = append(rects, image.Rect(r.Min.X, 398, r.Max.X, 430))
+	const w, gap, y, h = 196, 14, 416, 28
+	x := (width - len(buttons)*w - (len(buttons)-1)*gap) / 2
+	for range buttons {
+		rects = append(rects, image.Rect(x, y, x+w, y+h))
+		x += w + gap
 	}
 	return rects
 }
@@ -381,14 +403,13 @@ func cancelRect() image.Rectangle { return image.Rect(width/2-60, 282, width/2+6
 func (l *Launcher) draw() {
 	c, s := l.frame, &l.screen
 	copy(c.Pix, l.background.Pix)
-	c.title(cardRects(len(s.cards))[0].Min.X, 18, 3, "PINBALL TRILOGY", white, silver)
-	for i, r := range cardRects(len(s.cards)) {
-		l.drawCard(i, r, s.row == 0 && s.card == i)
+	for i, r := range bandRects(len(s.bands)) {
+		l.drawBand(i, r, s.row == 0 && s.band == i)
 	}
 	for i, r := range buttonRects() {
 		c.button(r, buttons[i], s.row == 1 && s.button == i)
 	}
-	c.centered(c.Rect, 448, l.hint(), dim, false)
+	c.centered(c.Rect, 454, l.hint(), dim, false)
 	switch p := l.popup(); {
 	case l.job != nil:
 		l.shade()
@@ -410,54 +431,48 @@ func (l *Launcher) hint() string {
 	switch {
 	case l.screen.row != 0:
 		return "ARROWS choose   ENTER open   ESC quit   " + fullscreen
-	case len(l.screen.cards[l.screen.card].have) != 0:
+	case len(l.screen.bands[l.screen.band].have) != 0:
 		return "ENTER play   I import again   F1-F3 start   ESC quit   " + fullscreen
 	}
 	return "ENTER import   F1-F3 start   A about   ESC quit   " + fullscreen
 }
 
-func (l *Launcher) drawCard(i int, r image.Rectangle, chosen bool) {
-	c, g, have := l.frame, l.games()[i], l.screen.cards[i].have
-	inside, border, thick := panel, edge, 1
-	if chosen {
-		inside, border, thick = raised, accents[g.ID], 3
+// drawBand shows a game, and what can be done with the chosen one.
+func (l *Launcher) drawBand(i int, r image.Rectangle, chosen bool) {
+	c, g, b := l.frame, l.games()[i], l.screen.bands[i]
+	draw.Draw(c, r, b.picture, image.Point{}, draw.Src)
+	c.label(r.Min.Add(image.Pt(8, 8)), fmt.Sprintf("F%d", i+1), yellow)
+	if !chosen {
+		return
 	}
-	c.box(r, inside, border, thick)
-	pictures := l.icons[g.ID]
-	picture := pictures[0]
-	name, letters := white, silver
-	if len(have) == 0 {
-		picture, name, letters = pictures[1], silver, dim
+	c.frame(r, accents[g.ID], 3)
+	if len(b.have) == 0 {
+		return // to choose it is to import it
 	}
-	if picture != nil {
-		at := image.Rect(0, 0, 128, 128).Add(image.Pt(r.Min.X+(r.Dx()-128)/2, r.Min.Y+12))
-		draw.Draw(c, at, picture, picture.Bounds().Min, draw.Over)
-	}
-	y := r.Min.Y + 146
-	c.centered(r, y, g.Name, name, true)
-	edition := g.Editions[0]
-	status, state := "not imported", dim
-	if len(have) != 0 {
-		edition, status, state = have[0], "ready to play", accents[g.ID]
-		switch {
-		case len(have) > 1:
-			edition = g.Editions[0] // has the tables of all others
-			status = fmt.Sprintf("%d editions", len(have))
-		case edition.Name != g.Name && len(edition.Name) > len(g.Name):
-			status = edition.Name[len(g.Name)+1:] + ", ready to play"
-		}
-	}
-	c.centered(r, y+18, status, state, false)
-	for n, t := range edition.Tables {
-		c.centered(r, y+44+n*line, t, letters, false)
+	status := b.have[0].Name
+	if len(b.have) > 1 {
+		status = fmt.Sprintf("%d editions", len(b.have))
 	}
 	at := importRect(r)
-	c.fill(image.Rect(at.Min.X+12, at.Min.Y, at.Max.X-12, at.Min.Y+1), edge)
-	label := "Import..."
-	if len(have) != 0 {
-		label = "Import again..."
-	}
-	c.centered(at, at.Min.Y+5, label, dim, false)
+	c.label(image.Pt(r.Min.X+8, at.Min.Y), status, white)
+	c.box(at, panel, silver, 1)
+	c.centered(at, at.Min.Y+(at.Dy()-line)/2, "Import again...", white, false)
+}
+
+// label is a line of text in a box of its own, readable on any picture.
+func (c canvas) label(at image.Point, s string, to color.RGBA) {
+	r := image.Rect(0, 0, cell*len([]rune(s))+12, 24).Add(at)
+	c.box(r, panel, edge, 1)
+	c.centered(r, r.Min.Y+(r.Dy()-line)/2, s, to, true)
+}
+
+// frame is a border of n pixels.
+func (c canvas) frame(r image.Rectangle, to color.RGBA, n int) {
+	in := r.Inset(n)
+	c.fill(image.Rect(r.Min.X, r.Min.Y, r.Max.X, in.Min.Y), to)
+	c.fill(image.Rect(r.Min.X, in.Max.Y, r.Max.X, r.Max.Y), to)
+	c.fill(image.Rect(r.Min.X, in.Min.Y, in.Min.X, in.Max.Y), to)
+	c.fill(image.Rect(in.Max.X, in.Min.Y, r.Max.X, in.Max.Y), to)
 }
 
 func (c canvas) button(r image.Rectangle, label string, chosen bool) {

@@ -137,7 +137,9 @@ func TestAll(t *testing.T) {
 	}
 	root := t.TempDir()
 	p := start(t, root, source)
-	p.Key(down)
+	for range All() { // to the buttons below the games
+		p.Key(down)
+	}
 	p.Key(enter)
 	shot(t, p.Launcher, "import-folder")
 	p.Key(enter)
@@ -150,6 +152,7 @@ func TestAll(t *testing.T) {
 	p.Key(esc)
 	p.run(time.Second)
 	shot(t, p.Launcher, "ready")
+	haveLogos(t, root)
 	p.MouseDelta(-100, -200)
 	p.run(time.Second)
 	p.Key(0x1E)
@@ -192,6 +195,7 @@ func TestEditions(t *testing.T) {
 	p := start(t, root, "")
 	defer p.Close()
 	shot(t, p.Launcher, "two-games")
+	haveLogos(t, root)
 	for i := range 2 {
 		p.Key(f1)
 		if i == 0 {
@@ -212,6 +216,24 @@ func TestEditions(t *testing.T) {
 		t.Error("Illusions plays without its files")
 	}
 	shot(t, p.Launcher, "import-illusions")
+}
+
+// haveLogos checks that every imported edition gives its logo.
+func haveLogos(t *testing.T, root string) {
+	t.Helper()
+	lib := &library.Library{Root: root, Games: All()}
+	for _, g := range lib.Games {
+		for _, e := range lib.Installed(g) {
+			logo, err := g.Logo(lib.Data(g, e))
+			if err != nil {
+				t.Errorf("%s: %v", e.Name, err)
+				continue
+			}
+			if all := logo.Picture.Rect; !logo.Name.In(all) || !logo.Ground.In(all) || logo.Name.Empty() || logo.Ground.Empty() {
+				t.Errorf("%s: %v and %v in %v", e.Name, logo.Name, logo.Ground, all)
+			}
+		}
+	}
 }
 
 func entries(dir string) []os.DirEntry { e, _ := os.ReadDir(dir); return e }

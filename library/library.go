@@ -39,6 +39,8 @@ type Game struct {
 	// state. Shape is the size a frame is shown in.
 	Load  func(data, state string, ns int64) (hostabi.Core, error)
 	Shape func(frame image.Point) image.Point
+	// Logo reads the game's own logo from an imported folder.
+	Logo func(data string) (Logo, error)
 	// Demo, when set, unpacks a demo that can be played without an import.
 	Demo func() (dir string, cleanup func(), err error)
 
@@ -48,10 +50,16 @@ type Game struct {
 
 // Edition is a release of a game that is imported on its own.
 type Edition struct {
-	Dir    string // its folder below the game's
-	Name   string
-	Tables []string // in lines
-	Whole  bool     // no other edition adds a table to it
+	Dir   string // its folder below the game's
+	Name  string
+	Whole bool // no other edition adds a table to it
+}
+
+// Logo is a picture of the game that fills a 4:3 screen, with the place of the
+// game's name in it and a place with nothing but the ground around the name.
+type Logo struct {
+	Picture      *image.RGBA
+	Name, Ground image.Rectangle
 }
 
 // Library is the folder with the imported games. Each game has a folder there

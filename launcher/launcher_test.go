@@ -3,6 +3,7 @@ package launcher
 import (
 	"errors"
 	"image"
+	"image/color"
 	"os"
 	"path/filepath"
 	"testing"
@@ -45,7 +46,11 @@ type fixture struct {
 	stubs map[string]*stub
 	fail  error // of the next start
 	now   int64
+
+	noLogo bool
 }
+
+var logoColor = color.RGBA{0xFF, 0, 0xFF, 0xFF}
 
 func (f *fixture) step() {
 	f.now += frameTime
@@ -77,6 +82,14 @@ func setup(t *testing.T, there ...string) *fixture {
 				}
 				f.stubs[id] = &stub{frame: image.NewRGBA(image.Rect(0, 0, 320, 200))}
 				return f.stubs[id], nil
+			},
+			Logo: func(data string) (library.Logo, error) {
+				if f.noLogo {
+					return library.Logo{}, errors.New("an old import")
+				}
+				img := image.NewRGBA(image.Rect(0, 0, 320, 200))
+				canvas{img}.fill(img.Rect, logoColor)
+				return library.Logo{Picture: img, Name: image.Rect(50, 40, 270, 160), Ground: image.Rect(0, 0, 40, 200)}, nil
 			},
 			Shape:      func(p image.Point) image.Point { return image.Pt(p.X, p.Y*2) },
 			Tab:        id != "fantasies",
@@ -224,15 +237,15 @@ func TestQuit(t *testing.T) {
 	}
 }
 
-// The mouse reaches every card and button, and all text fits.
+// The mouse reaches every band and button, and all text fits.
 func TestMouse(t *testing.T) {
 	f := setup(t)
 	f.MouseDelta(-2000, -2000)
-	at := cardRects(3)[1].Min.Add(image.Pt(20, 20))
+	at := bandRects(3)[1].Min.Add(image.Pt(20, 20))
 	f.MouseDelta(int32(2*at.X), int32(2*at.Y))
 	f.step()
-	if f.screen.card != 1 || f.screen.pointer != at {
-		t.Errorf("card %d, pointer %v", f.screen.card, f.screen.pointer)
+	if f.screen.band != 1 || f.screen.pointer != at {
+		t.Errorf("band %d, pointer %v", f.screen.band, f.screen.pointer)
 	}
 	f.PlungerFire()
 	if p := f.popup(); p == nil || p.title != "Import Pinball fantasies" {
@@ -242,5 +255,72 @@ func TestMouse(t *testing.T) {
 	f.step()
 	if p := f.popup(); p.rects[0].Max.Y > height || len(p.lines) > (height-24-2*popupMargin-34-itemHeight-10)/line {
 		t.Errorf("the About text is too long: %d lines, %v", len(p.lines), p.rects)
+	}
+}
+
+// A band shows the logo of an imported game, over its whole width, and the
+// muted name of one that is not there.
+func TestBands(t *testing.T) {
+	f := setup(t, "fantasies")
+	muted := f.screen.bands[1].picture
+	f.importAllNow(t)
+	for i, b := range f.screen.bands {
+		if b.picture.Rect != image.Rect(0, 0, width, bandHeight) {
+			t.Error("size", b.picture.Rect)
+		}
+		for _, x := range []int{0, width / 4, width / 2, width - 1} {
+			if logo := b.picture.RGBAAt(x, 1) == logoColor; logo != (i == 1) {
+				t.Errorf("band %d at %d: logo %v", i, x, logo)
+			}
+		}
+	}
+	old := setup(t, "fantasies")
+	old.noLogo = true
+	old.importAllNow(t)
+	if name := old.screen.bands[1].picture; string(name.Pix) == string(muted.Pix) {
+		t.Error("an imported game without a logo looks like one that is not there")
+	}
+}
+
+// A click plays an imported game, but not in the corner for a new import.
+func TestImportAgain(t *testing.T) {
+	f := setup(t, "illusions")
+	f.importAllNow(t)
+	r := bandRects(3)[2]
+	f.screen.pointer = importRect(r).Min
+	f.PlungerFire()
+	if p := f.popup(); p == nil || p.title != "Import Pinball illusions" || f.Playing() != "" {
+		t.Error("no import; playing", f.Playing())
+	}
+	f.Key(keyEsc)
+	f.screen.pointer = r.Min
+	f.PlungerFire()
+	if f.Playing() != "illusions" {
+		t.Error("a click does not play")
+	}
+}
+
+// Up and down reach all bands and the buttons, and come round.
+func TestChoosing(t *testing.T) {
+	f := setup(t)
+	at := func() int {
+		if f.screen.row == 1 {
+			return 3
+		}
+		return f.screen.band
+	}
+	for _, want := range []int{1, 2, 3, 0} {
+		if f.Key(keyDown); at() != want {
+			t.Errorf("down: %d, want %d", at(), want)
+		}
+	}
+	for _, want := range []int{3, 2, 1, 0} {
+		if f.Key(keyUp); at() != want {
+			t.Errorf("up: %d, want %d", at(), want)
+		}
+	}
+	f.Key(keyLeft)
+	if at() != 2 {
+		t.Error("left:", at())
 	}
 }

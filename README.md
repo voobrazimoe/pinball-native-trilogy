@@ -6,7 +6,7 @@ It is a Go module of its own, nested here until it gets its own repository. The 
 
 - `library`: the imported games on disk, and the import.
 - `games`: the three games as the library knows them.
-- `launcher`: the launcher's screens. It is a `hostabi.Core` like the games, and passes everything on to the game being played.
+- `launcher`: the launcher's screens. It is a `hostabi.Core` like the games, and passes everything on to the game being played. Each game has a band as wide as the screen: its name in muted letters (`tools/export_lettering.py`), and once it is imported the logo from its own title picture, read from the player's files.
 - `cmd/pinballtrilogy`: the Windows and Linux app.
 - `cmd/ptengine`, `hosts/macos`: the macOS app.
 

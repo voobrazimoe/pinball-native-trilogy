@@ -46,7 +46,7 @@ type Launcher struct {
 	screen     screen
 	frame      canvas
 	background *image.RGBA
-	icons      map[string][2]image.Image // there, and not there
+	logos      map[string]*image.RGBA // the bands of imported games, by folder
 }
 
 var _ hostabi.Core = (*Launcher)(nil)
@@ -69,13 +69,8 @@ func New(o Options, ns int64) (*Launcher, error) {
 	if err := o.Library.Tidy(); err != nil {
 		return nil, err
 	}
-	l := &Launcher{o: o, now: ns, due: ns, background: backdrop(), icons: map[string][2]image.Image{}}
+	l := &Launcher{o: o, now: ns, due: ns, background: backdrop(), logos: map[string]*image.RGBA{}}
 	l.frame = canvas{image.NewRGBA(image.Rect(0, 0, width, height))}
-	for _, g := range o.Library.Games {
-		if img := icon(g.ID); img != nil {
-			l.icons[g.ID] = [2]image.Image{img, faded(img)}
-		}
-	}
 	l.screen.pointer = image.Pt(width/2, height-60)
 	l.refresh()
 	if o.Game != "" {
@@ -83,12 +78,12 @@ func New(o Options, ns int64) (*Launcher, error) {
 		if at < 0 {
 			return nil, fmt.Errorf("unknown game %q", o.Game)
 		}
-		l.screen.card = at
-		if have := l.screen.cards[at].have; len(have) != 0 {
+		l.screen.band = at
+		if have := l.screen.bands[at].have; len(have) != 0 {
 			l.play(l.games()[at], have[0])
 		} else {
 			l.o.Game = "" // it has to be imported first
-			l.enterCard()
+			l.enterGame()
 		}
 	}
 	l.draw()
@@ -377,7 +372,7 @@ func (l *Launcher) State() hostabi.State {
 		s.Tick, s.Done, s.Suspended = l.tick, false, l.suspended
 		return s
 	}
-	return hostabi.State{Tick: l.tick, Mode: modeSelector, Table: uint32(l.screen.card), Suspended: l.suspended, Done: l.done,
+	return hostabi.State{Tick: l.tick, Mode: modeSelector, Table: uint32(l.screen.band), Suspended: l.suspended, Done: l.done,
 		// the system's chooser needs the system's pointer
 		MouseActive: !l.suspended && !l.picking(), Gamepad: l.pad.connected}
 }
