@@ -105,6 +105,41 @@ func TestDemo(t *testing.T) {
 	leave(p)
 }
 
+// A program that the system ends in the background comes back to its game.
+func TestGoesOn(t *testing.T) {
+	root := t.TempDir()
+	p := start(t, root, "")
+	p.Key(f1 + 1)
+	p.Key(down)
+	p.Key(enter) // the demo
+	p.run(time.Second)
+	p.Key(space)
+	p.run(time.Second)
+	p.Key(f1)
+	p.run(5 * time.Second)
+	p.Key(f1) // one player
+	p.run(3 * time.Second)
+	was := p.State()
+	p.Suspend()
+	// no Close: the process is gone
+	next := start(t, root, "")
+	if next.Playing() != "fantasies" {
+		t.Fatalf("playing %q; was %+v", next.Playing(), was)
+	}
+	if now := next.State(); now.Table != was.Table || now.Mode == 0 {
+		t.Errorf("came back to %+v from %+v", now, was)
+	}
+	shot(t, next.Launcher, "goes-on")
+	if err := next.Close(); err != nil {
+		t.Error(err)
+	}
+	last := start(t, root, "")
+	defer last.Close()
+	if last.Playing() != "" {
+		t.Error("a game that was closed comes back")
+	}
+}
+
 // leave presses what quits each game until the launcher is back.
 func leave(p *player) {
 	p.t.Helper()

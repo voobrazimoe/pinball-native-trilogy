@@ -40,6 +40,7 @@ func All() []*library.Game {
 			Sources:  []string{"the GOG installer or an installed GOG copy,", "a CD folder or image,", "the DOS folder with INTRO.PRG and TABLE1-4"},
 			Found:    fantasies.Found, Copy: fantasies.Copy, Check: fantasies.Check, Ready: fantasies.Ready, Explain: fantasies.Explain,
 			Load: fantasies.Load, Shape: fantasies.Shape, Logo: logo(fantasies.Logo), Demo: fantasies.Demo,
+			Suspended: fantasies.Suspended,
 		},
 		{
 			ID: "illusions", Name: "Pinball Illusions",

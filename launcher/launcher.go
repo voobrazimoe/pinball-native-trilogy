@@ -55,6 +55,7 @@ var _ hostabi.Core = (*Launcher)(nil)
 type running struct {
 	*library.Game
 	core    hostabi.Core
+	edition string // its Dir, or demoEdition
 	cleanup func() // of the demo's files
 }
 
@@ -73,6 +74,10 @@ func New(o Options, ns int64) (*Launcher, error) {
 	l.frame = canvas{image.NewRGBA(image.Rect(0, 0, width, height))}
 	l.screen.pointer = image.Pt(width/2, height-60)
 	l.refresh()
+	if l.goOn(); l.game != nil {
+		l.draw()
+		return l, nil
+	}
 	if o.Game != "" {
 		at := l.indexOf(o.Game)
 		if at < 0 {
@@ -103,7 +108,7 @@ func (l *Launcher) indexOf(id string) int {
 
 // play starts an imported edition.
 func (l *Launcher) play(g *library.Game, e library.Edition) {
-	l.start(g, l.o.Library.Data(g, e), nil)
+	l.start(g, e.Dir, l.o.Library.Data(g, e), nil)
 }
 
 func (l *Launcher) playDemo(g *library.Game) {
@@ -112,10 +117,10 @@ func (l *Launcher) playDemo(g *library.Game) {
 		l.fail(g.Name+" did not start", err)
 		return
 	}
-	l.start(g, dir, cleanup)
+	l.start(g, demoEdition, dir, cleanup)
 }
 
-func (l *Launcher) start(g *library.Game, data string, cleanup func()) {
+func (l *Launcher) start(g *library.Game, edition, data string, cleanup func()) {
 	core, err := g.Load(data, l.o.Library.State(g), l.now)
 	if err != nil {
 		if cleanup != nil {
@@ -125,7 +130,7 @@ func (l *Launcher) start(g *library.Game, data string, cleanup func()) {
 		return
 	}
 	l.screen.popups = nil
-	l.game = &running{Game: g, core: core, cleanup: cleanup}
+	l.game = &running{Game: g, core: core, edition: edition, cleanup: cleanup}
 	core.SetCRTSupport(l.crt)
 	core.SetPresentation(l.full)
 	l.base = l.tick + 1
@@ -190,6 +195,9 @@ func (l *Launcher) Close() error {
 		// Files are left in a half-way state only in folders that Tidy removes.
 		l.job = nil
 	}
+	if !l.suspended {
+		l.forget() // the player quits; otherwise the system may have ended it
+	}
 	if l.game == nil {
 		return nil
 	}
@@ -204,11 +212,13 @@ func (l *Launcher) Suspend() error {
 	if l.game != nil {
 		l.check(l.game.core.Suspend())
 	}
+	l.note()
 	return nil
 }
 
 func (l *Launcher) Resume(ns int64) error {
 	l.suspended, l.now, l.due = false, ns, ns
+	l.forget()
 	if l.game != nil {
 		l.check(l.game.core.Resume(ns))
 	}
