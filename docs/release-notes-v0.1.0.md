@@ -21,5 +21,4 @@ with the licences. The Mac app is ad-hoc signed and not notarized, so macOS asks
 before the first start. On Linux make the AppImage executable and run it, or
 unpack the `tar.xz` and run `./AppRun`.
 
-This is a beta. The Windows and macOS builds have had little testing on real
-machines.
+This is a beta. The macOS build has had little testing on real machines.

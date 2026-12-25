@@ -51,7 +51,7 @@ pinballtrilogy -import FOLDER    import without opening the window
 
 macOS 13 or later is required. The Mac app is ad-hoc signed and not notarized. The Linux package brings its own SDL2: make the AppImage executable and run it, or unpack the `tar.xz` and run `./AppRun`.
 
-This is a beta. The Windows and macOS builds have had little testing on real machines so far.
+This is a beta. The macOS build has had little testing on real machines so far.
 
 ## Build
 
