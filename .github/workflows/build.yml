@@ -47,7 +47,7 @@ jobs:
           path: pinball-native-trilogy/release/*
           if-no-files-found: error
   macos:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
