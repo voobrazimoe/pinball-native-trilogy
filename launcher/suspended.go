@@ -20,7 +20,7 @@ func (l *Launcher) notePath() string { return filepath.Join(l.o.Library.Root, no
 
 func (l *Launcher) note() {
 	g := l.game
-	if g == nil || g.Suspended == nil || !g.Suspended(l.o.Library.State(g.Game)) {
+	if g == nil || g.Suspended == nil || !g.Suspended(l.o.Library.State(g.Game), g.edition) {
 		l.forget()
 		return
 	}
@@ -45,7 +45,7 @@ func (l *Launcher) goOn() {
 		return
 	}
 	g := l.games()[at]
-	if g.Suspended == nil || !g.Suspended(l.o.Library.State(g)) {
+	if g.Suspended == nil || !g.Suspended(l.o.Library.State(g), edition) {
 		return
 	}
 	l.screen.band = at

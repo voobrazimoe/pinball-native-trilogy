@@ -44,9 +44,9 @@ type Game struct {
 	// Demo, when set, unpacks a demo that can be played without an import.
 	Demo func() (dir string, cleanup func(), err error)
 
-	// Suspended, when set, tells whether state holds a game that the system
-	// ended in the background. The next Load restores it.
-	Suspended func(state string) bool
+	// Suspended, when set, tells whether state holds a game of the edition (its
+	// Dir) that the system ended in the background. The next Load restores it.
+	Suspended func(state, edition string) bool
 
 	// Tab and SideArrows tell that the game has a use for these keys.
 	Tab, SideArrows bool

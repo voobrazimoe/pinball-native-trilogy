@@ -215,6 +215,53 @@ func TestAll(t *testing.T) {
 	if err := p.Close(); err != nil {
 		t.Error(err)
 	}
+	for i, g := range All() {
+		if g.Suspended != nil {
+			goesOn(t, root, g.ID, uint8(f1+i))
+		}
+	}
+}
+
+// goesOn plays a game that keys start in the launcher, ends the program as the
+// system does, and wants the next one to come back to it.
+func goesOn(t *testing.T, root, id string, keys ...uint8) {
+	t.Helper()
+	p := start(t, root, "")
+	for _, k := range keys {
+		p.Key(k)
+	}
+	if p.Playing() != id {
+		t.Fatalf("playing %q, not %s", p.Playing(), id)
+	}
+	inGame := func() bool {
+		p.Suspend()
+		_, err := os.Stat(filepath.Join(root, "suspended-game.txt"))
+		if err != nil {
+			p.now += int64(time.Second)
+			p.Resume(p.now)
+		}
+		return err == nil
+	}
+	for n := 0; !inGame(); n++ {
+		if n == 60 {
+			t.Fatalf("%s: no game begins; %+v", id, p.State())
+		}
+		p.Key([]uint8{space, f1}[n%2])
+		p.run(2 * time.Second)
+	}
+	was := p.State()
+	// no Close: the process is gone
+	next := start(t, root, "")
+	defer next.Close()
+	if next.Playing() != id {
+		t.Errorf("%s does not come back, but %q", id, next.Playing())
+		return
+	}
+	next.run(time.Second)
+	if now := next.State(); now.Table != was.Table || now.Mode != was.Mode {
+		t.Errorf("%s came back to %+v from %+v", id, now, was)
+	}
+	shot(t, next.Launcher, "goes-on-"+id)
 }
 
 func TestEditions(t *testing.T) {
@@ -245,6 +292,8 @@ func TestEditions(t *testing.T) {
 		p.run(5 * time.Second)
 		leave(p)
 	}
+	goesOn(t, root, "dreams", f1, enter)
+	goesOn(t, root, "dreams", f1, down, enter)
 	// the third one is not there
 	p.Key(f1 + 2)
 	if p.Playing() != "" {
