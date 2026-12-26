@@ -41,6 +41,8 @@ To import a single game, choose its band. A game that is not imported shows its 
 
 The mouse and gamepads work too. Leaving a game returns to the launcher. On a table, `V` switches between the whole table and the scrolling view in all three games.
 
+**Rotate** turns the picture by 90 degrees for a monitor on its side while the desktop stays wide. It holds for the launcher and all three games, and a game's own `ROTATE` option changes the same setting. If the system itself shows the desktop upright, leave it off.
+
 If the system closes the program in the background during a game, the next start goes on with that game, once: it is not a way to save games.
 
 ## Where files go
@@ -48,7 +50,7 @@ If the system closes the program in the background during a game, the next start
 - **Windows and Linux:** imported games, settings and high scores go to `userdata/` beside the program, or to your user configuration folder if that place is not writable.
 - **macOS:** `~/Library/Application Support/Pinball Trilogy/`.
 
-Each game keeps its own settings and high scores.
+Each game keeps its own settings and high scores; only **Rotate** is shared.
 
 ```text
 pinballtrilogy -game dreams      start a game at once (or fantasies, illusions)

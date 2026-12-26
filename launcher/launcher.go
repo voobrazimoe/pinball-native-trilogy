@@ -40,6 +40,7 @@ type Launcher struct {
 	job        *job
 	crt        bool
 	full       bool
+	turn       turning
 	suspended  bool
 	done       bool
 	pad        padState
@@ -73,6 +74,7 @@ func New(o Options, ns int64) (*Launcher, error) {
 	l := &Launcher{o: o, now: ns, due: ns, background: backdrop(), logos: map[string]*image.RGBA{}}
 	l.frame = canvas{image.NewRGBA(image.Rect(0, 0, width, height))}
 	l.screen.pointer = image.Pt(width/2, height-60)
+	l.loadTurn()
 	l.refresh()
 	if l.goOn(); l.game != nil {
 		l.draw()
@@ -133,6 +135,7 @@ func (l *Launcher) start(g *library.Game, edition, data string, cleanup func()) 
 	l.game = &running{Game: g, core: core, edition: edition, cleanup: cleanup}
 	core.SetCRTSupport(l.crt)
 	core.SetPresentation(l.full)
+	l.turnGame()
 	l.base = l.tick + 1
 	l.check(l.pad.replay(core))
 	if l.suspended && l.game != nil {
@@ -314,6 +317,7 @@ func (l *Launcher) Advance(ns int64, pcm func([]byte) error) error {
 			l.end(err)
 			return nil
 		}
+		l.watchTurn()
 		state := l.game.core.State()
 		l.tick = l.base + state.Tick
 		if state.Done {

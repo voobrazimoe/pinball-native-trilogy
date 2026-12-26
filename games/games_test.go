@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/voobrazimoe/pinball-fantasies-native/trilogy/hostabi"
+
 	"pinballtrilogy/launcher"
 	"pinballtrilogy/library"
 )
@@ -254,6 +256,7 @@ func goesOn(t *testing.T, root, id string, keys ...uint8) {
 	// no Close: the process is gone
 	next := start(t, root, "")
 	defer next.Close()
+	defer turns(next, id)
 	defer wholeTable(next, id)
 	if next.Playing() != id {
 		t.Errorf("%s does not come back, but %q", id, next.Playing())
@@ -264,6 +267,26 @@ func goesOn(t *testing.T, root, id string, keys ...uint8) {
 		t.Errorf("%s came back to %+v from %+v", id, now, was)
 	}
 	shot(t, next.Launcher, "goes-on-"+id)
+}
+
+// turns gives the game the launcher's turn of the picture, which shows the
+// whole table, and takes it back.
+func turns(p *player, id string) {
+	p.t.Helper()
+	height := func() int {
+		p.run(time.Second / 2)
+		return p.Shape(p.Frame().Rect.Size()).Y
+	}
+	before := height()
+	p.SetTurnSupport(true)
+	p.SetTurn(hostabi.TurnLeft)
+	if turned := height(); turned <= before || p.Turn() != hostabi.TurnLeft {
+		p.t.Errorf("%s: turned, the height is %d after %d, and the turn %v", id, turned, before, p.Turn())
+	}
+	p.SetTurn(hostabi.TurnNone)
+	if again := height(); again != before || p.Turn() != hostabi.TurnNone {
+		p.t.Errorf("%s: turned back, the height is %d, not %d, and the turn %v", id, again, before, p.Turn())
+	}
 }
 
 // wholeTable switches a table to the whole view and back with V.

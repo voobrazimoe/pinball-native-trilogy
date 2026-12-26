@@ -25,6 +25,8 @@ type stub struct {
 	fails   error
 	frame   *image.RGBA
 	suspend bool
+	turns   bool
+	turn    hostabi.Turn
 }
 
 func (s *stub) Close() error                            { s.closed = true; return nil }
@@ -38,6 +40,9 @@ func (s *stub) PlungerFire()                            {}
 func (s *stub) Advance(int64, func([]byte) error) error { return s.fails }
 func (s *stub) Frame() *image.RGBA                      { return s.frame }
 func (s *stub) SetCRTSupport(on bool)                   { s.crt = on }
+func (s *stub) SetTurnSupport(on bool)                  { s.turns = on }
+func (s *stub) Turn() hostabi.Turn                      { return s.turn }
+func (s *stub) SetTurn(t hostabi.Turn)                  { s.turn = t }
 func (s *stub) SetPresentation(bool)                    {}
 func (s *stub) State() hostabi.State                    { return hostabi.State{Tick: 3, Mode: 5, Done: s.done} }
 
