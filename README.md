@@ -26,7 +26,7 @@ To import a single game, choose its band. A game that is not imported shows its 
 |---|---|
 | Pinball Dreams | GOG installer or installation, a CD of Dreams Deluxe, the DOS folder with `PD.EXE` (Dreams) or `PD2.EXE` (Dreams II) |
 | Pinball Fantasies | GOG installer or installation, a CD, the DOS folder |
-| Pinball Illusions | GOG installer or installation, the DOS CD version (a CD image or the folder with `ILLUSION.EXE`) |
+| Pinball Illusions | GOG installer or installation, the DOS version on CD or floppy disks (a CD image or the folder with `ILLUSION.EXE`), the Amiga CD32 disc (`.cue` with its `.bin` files), the images of the four Amiga floppy disks (ADF or IPF). [The versions compared](https://github.com/voobrazimoe/pinball-illusions-native#supported-versions) |
 
 ## Controls of the launcher
 

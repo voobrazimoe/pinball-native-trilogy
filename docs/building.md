@@ -14,11 +14,11 @@ Check out the three games' repositories beside this one, at the commits in `game
 
 Then, on Linux with Go, a C compiler, SDL2's development files and Python 3,
 
-    python3 tools/build.py --version 0.1.0
+    python3 tools/build.py --version 0.1.1
 
 makes the Windows and Linux packages in `release/`. On a Mac with the Xcode command line tools
 
-    tools/build_macos.sh universal 0.1.0
+    tools/build_macos.sh universal 0.1.1
 
 makes the app in `build/`. For a plain `go build` use the tags `recomp,pdnative`, after `python3 tools/build.py --check` has generated the table bindings of Pinball Dreams once.
 

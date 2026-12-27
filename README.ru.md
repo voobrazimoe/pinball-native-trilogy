@@ -26,7 +26,7 @@
 |---|---|
 | Pinball Dreams | Установщик или установленная копия GOG, CD Dreams Deluxe, папка DOS с `PD.EXE` (Dreams) или `PD2.EXE` (Dreams II) |
 | Pinball Fantasies | Установщик или установленная копия GOG, CD, папка DOS |
-| Pinball Illusions | Установщик или установленная копия GOG, версия DOS CD (образ диска или папка с `ILLUSION.EXE`) |
+| Pinball Illusions | Установщик или установленная копия GOG, версия DOS на CD или дискетах (образ диска или папка с `ILLUSION.EXE`), диск Amiga CD32 (`.cue` со всеми файлами `.bin`), образы четырёх дискет Амиги (ADF или IPF). [Сравнение версий](https://github.com/voobrazimoe/pinball-illusions-native/blob/main/README.ru.md) |
 
 ## Управление в лончере
 

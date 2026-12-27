@@ -46,7 +46,7 @@ func All() []*library.Game {
 		{
 			ID: "illusions", Name: "Pinball Illusions",
 			Editions: []library.Edition{{Dir: illusions.Edition, Name: "Pinball Illusions", Whole: true}},
-			Sources:  []string{"the GOG installer or an installed GOG copy,", "a CD image, or the folder with ILLUSION.EXE", "(the DOS CD version, not the floppy one)"},
+			Sources:  []string{"the GOG installer or an installed GOG copy,", "a CD or CD32 image, the folder with ILLUSION.EXE,", "or the Amiga version's disk images (ADF, IPF)"},
 			Found:    illusions.Found, Copy: illusions.Copy, Check: illusions.Check, Ready: illusions.Ready, Explain: illusions.Explain,
 			Load: illusions.Load, Shape: illusions.Shape, Logo: logo(illusions.Logo), Tab: true, SideArrows: true,
 			Suspended: illusions.Suspended,
