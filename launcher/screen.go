@@ -173,7 +173,7 @@ func (l *Launcher) command(c command) {
 		if s.row == 0 {
 			s.band = (s.band + step + len(s.bands)) % len(s.bands)
 		} else {
-			s.button = (s.button + step + len(buttons)) % len(buttons)
+			s.button = (s.button + step + len(l.buttons())) % len(l.buttons())
 		}
 	case goUp:
 		switch {
@@ -219,10 +219,22 @@ func (l *Launcher) choose(p *popup, at int) {
 	do()
 }
 
-// buttons are the row below the bands.
-var buttons = []string{"Import from a folder", "About", "Quit"}
+// buttons are the row below the bands. Where the host can turn the picture,
+// one is for that.
+func (l *Launcher) buttons() []string {
+	if l.turn.supported {
+		return []string{"Import from a folder", l.turnLabel(), "About", "Quit"}
+	}
+	return []string{"Import from a folder", "About", "Quit"}
+}
 
 func (l *Launcher) press(button int) {
+	if l.turn.supported && button > 0 {
+		if button--; button == 0 {
+			l.SetTurn(l.turn.now.Next())
+			return
+		}
+	}
 	switch button {
 	case 0:
 		l.importAll()
@@ -322,7 +334,7 @@ func (l *Launcher) motion(dx, dy int) {
 	if at := hit(bandRects(len(s.bands)), s.pointer); at >= 0 {
 		s.row, s.band = 0, at
 	}
-	if at := hit(buttonRects(), s.pointer); at >= 0 {
+	if at := hit(l.buttonRects(), s.pointer); at >= 0 {
 		s.row, s.button = 1, at
 	}
 }
@@ -348,7 +360,7 @@ func (l *Launcher) click() {
 				l.command(accept)
 			}
 		}
-		if at := hit(buttonRects(), s.pointer); at >= 0 {
+		if at := hit(l.buttonRects(), s.pointer); at >= 0 {
 			s.row, s.button = 1, at
 			l.command(accept)
 		}
@@ -386,10 +398,17 @@ func importRect(band image.Rectangle) image.Rectangle {
 	return image.Rect(band.Max.X-w-8, band.Max.Y-h-8, band.Max.X-8, band.Max.Y-8)
 }
 
-func buttonRects() (rects []image.Rectangle) {
-	const w, gap, y, h = 196, 14, 416, 28
-	x := (width - len(buttons)*w - (len(buttons)-1)*gap) / 2
-	for range buttons {
+func (l *Launcher) buttonRects() (rects []image.Rectangle) {
+	const gap, y, h = 14, 416, 28
+	widths := []int{196, 196, 196}
+	if l.turn.supported {
+		widths = []int{184, 164, 110, 110}
+	}
+	x := (width - (len(widths)-1)*gap) / 2
+	for _, w := range widths {
+		x -= w / 2
+	}
+	for _, w := range widths {
 		rects = append(rects, image.Rect(x, y, x+w, y+h))
 		x += w + gap
 	}
@@ -406,8 +425,8 @@ func (l *Launcher) draw() {
 	for i, r := range bandRects(len(s.bands)) {
 		l.drawBand(i, r, s.row == 0 && s.band == i)
 	}
-	for i, r := range buttonRects() {
-		c.button(r, buttons[i], s.row == 1 && s.button == i)
+	for i, r := range l.buttonRects() {
+		c.button(r, l.buttons()[i], s.row == 1 && s.button == i)
 	}
 	c.centered(c.Rect, 454, l.hint(), dim, false)
 	switch p := l.popup(); {
