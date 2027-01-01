@@ -13,8 +13,11 @@ import (
 
 // DOS make codes, as the hosts send them.
 const (
-	keyEsc   = 0x01
-	keyTab   = 0x0F
+	keyEsc = 0x01
+	keyTab = 0x0F
+
+	keyCtrl, keyLeftShift, keyRightShift, keyCapsLock = 0x1D, 0x2A, 0x36, 0x3A
+
 	keyI     = 0x17
 	keyEnter = 0x1C
 	keyA     = 0x1E

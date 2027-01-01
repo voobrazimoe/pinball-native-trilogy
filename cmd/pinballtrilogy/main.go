@@ -64,6 +64,7 @@ func run() error {
 	desktop.Title = name
 	desktop.TabKey = 0x0F
 	desktop.SideArrows = true
+	desktop.ModifierKeys = true
 	desktop.LogicalSize = core.Shape
 	o := desktop.Options{Clock: clock, Duration: *duration}
 	load, save := settings.LoadFullscreen, settings.SaveFullscreen

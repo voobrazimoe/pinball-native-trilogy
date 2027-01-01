@@ -48,8 +48,9 @@ type Game struct {
 	// Dir) that the system ended in the background. The next Load restores it.
 	Suspended func(state, edition string) bool
 
-	// Tab and SideArrows tell that the game has a use for these keys.
-	Tab, SideArrows bool
+	// Tab, SideArrows and Modifiers (Caps Lock, Shift and Ctrl) tell that the
+	// game has a use for these keys.
+	Tab, SideArrows, Modifiers bool
 }
 
 // Edition is a release of a game that is imported on its own.

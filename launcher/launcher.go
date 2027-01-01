@@ -253,7 +253,8 @@ func (l *Launcher) Key(code uint8) {
 	}
 	switch {
 	case code == keyTab && !l.game.Tab,
-		(code == keyLeft || code == keyRight) && !l.game.SideArrows:
+		(code == keyLeft || code == keyRight) && !l.game.SideArrows,
+		(code == keyCapsLock || code == keyLeftShift || code == keyRightShift || code == keyCtrl) && !l.game.Modifiers:
 		code = anyKey
 	}
 	l.game.core.Key(code)

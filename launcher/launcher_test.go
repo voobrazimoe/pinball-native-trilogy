@@ -99,6 +99,7 @@ func setup(t *testing.T, there ...string) *fixture {
 			Shape:      func(p image.Point) image.Point { return image.Pt(p.X, p.Y*2) },
 			Tab:        id != "fantasies",
 			SideArrows: id == "illusions",
+			Modifiers:  id == "illusions",
 		})
 	}
 	src := t.TempDir()
@@ -177,10 +178,10 @@ func TestPassesOn(t *testing.T) {
 	if want := []int{padConnect, 1<<14 | 1, 0, padFamily, 1, 0}; !equal(s.pad, want) {
 		t.Errorf("gamepad %v, want %v", s.pad, want)
 	}
-	for _, k := range []uint8{keyTab, keyLeft, keyUp} {
+	for _, k := range []uint8{keyTab, keyLeft, keyCapsLock, keyLeftShift, keyRightShift, keyCtrl, keyUp} {
 		f.Key(k)
 	}
-	if string(s.keys) != string([]byte{anyKey, anyKey, keyUp}) || !s.crt {
+	if string(s.keys) != string([]byte{anyKey, anyKey, anyKey, anyKey, anyKey, anyKey, keyUp}) || !s.crt {
 		t.Errorf("keys %v, CRT %v", s.keys, s.crt)
 	}
 	if got := f.Shape(image.Pt(320, 200)); got != image.Pt(320, 400) {

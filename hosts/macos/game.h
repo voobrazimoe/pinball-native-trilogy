@@ -10,6 +10,8 @@
 /* From cmd/ptengine: it depends on the game that plays. */
 extern int pt_logical_height(int width,int height);
 #define PF_GAME_LOGICAL_HEIGHT(w,h) pt_logical_height((w),(h))
-/* Tab; the launcher keeps it from the games that do not know it. */
+/* Tab, Caps Lock, Shift and Ctrl; the launcher keeps them from the games that
+   do not know them. */
 #define PF_GAME_TAB_KEY 15
+#define PF_GAME_MODIFIER_KEYS 1
 #endif

@@ -39,7 +39,7 @@ To import a single game, choose its band. A game that is not imported shows its 
 | `Esc` | Quit |
 | `Alt+Enter`, on macOS `Command+F` | Fullscreen |
 
-The mouse and gamepads work too. Leaving a game returns to the launcher. On a table, `V` switches between the whole table and the scrolling view in all three games.
+The mouse and gamepads work too. Leaving a game returns to the launcher. On a table, `V` switches between the whole table and the scrolling view in all three games, and `H` switches the softer stereo for headphones.
 
 **Rotate** turns the picture by 90 degrees for a monitor on its side while the desktop stays wide. It holds for the launcher and all three games, and a game's own `ROTATE` option changes the same setting. If the system itself shows the desktop upright, leave it off.
 
